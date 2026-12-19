@@ -25,6 +25,6 @@ Un rejeu de suivi fin ne simule pas le démarrage du récepteur. Les deux tests 
 
 À 94,1 s, le contrôle par pics CW donne +2,79 Hz. Sur ce passage, le contrôle combiné centré donne +0,042 Hz et la BPSK seule sur la fenêtre de 600 ms donne 0 Hz sur sa grille. Le désaccord est compatible avec un déplacement des maxima des raies CW. Il ne prouve pas une dérive commune de 2,79 Hz.
 
-Le décodeur FT8 intégré a affiché des messages sur quatre cycles consécutifs, de 13 h 58 min 00 s à 13 h 58 min 45 s UTC. Cette observation confirme le fonctionnement du décodage. Aucun taux de décodage comparatif n’a été mesuré.
+Le décodeur FT8 intégré a affiché des messages sur quatre cycles consécutifs, de 13 h 58 min 00 s à 13 h 58 min 45 s UTC. Cette observation confirme le fonctionnement du décodage. Pour comparer les deux réglages, un [essai FT8 distinct sur onze cycles](ft8/README.md) a ensuite donné 15 décodages en accord fixe et 91 avec l’AFC.
 
 Ces résultats ne garantissent pas une erreur instantanée inférieure à 1 Hz. Les fenêtres moyennent le signal et peuvent masquer des excursions brèves. L’acquisition, les pertes de balise et les variations rapides de l’oscillateur restent des limites.

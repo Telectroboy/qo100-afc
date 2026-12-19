@@ -6,6 +6,8 @@ Ce cadran aide à affiner le pointage d’une parabole qui reçoit déjà QO-100
 
 *Capture en réception réelle dans un navigateur au format mobile. Les chiffres dépendent de la station et du lissage choisi.*
 
+[Lire l’article de F4EGM sur le réglage de la parabole à l’oreille](https://www.f4egm.ovh/posts/satellites/qo-100-pointage-openwebrx/)
+
 ## Avant de commencer
 
 - Installer [l’AFC QO-100](../README.md) et vérifier que son indicateur passe à « verrouillé ». Le cadran suspend la mesure en recherche ou en maintien.

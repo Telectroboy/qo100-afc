@@ -6,6 +6,21 @@ Correction de la dérive en réception sur le transpondeur à bande étroite de 
 
 [Résultats et limites des essais](MESURES.md) · [Plan de bande AMSAT-DL](https://amsat-dl.org/en/p4-a-nb-transponder-bandplan-and-operating-guidelines/)
 
+## FT8 avant et après correction
+
+Sur les **11 cycles complets du même enregistrement** de QO-100, le décodeur a lu **15 messages en accord fixe et 91 avec l’AFC**. L’accord fixe était recalé au début de chaque cycle.
+
+[![Spectrogrammes du même appel CQ. Les trois motifs de synchronisation se décalent de 21,7 Hz en accord fixe et de 0,6 Hz avec l’AFC.](ft8/avant-apres.png)](ft8/avant-apres.png)
+
+*Appel d’OK1FAV, le 19 décembre 2026 à 14 h 15 min 45 s UTC. Les cadres repèrent les trois répétitions du même motif de synchronisation. Sur ce cycle, le décodeur a lu cinq messages avec l’AFC et aucun en accord fixe.*
+
+[Protocole et résultats par cycle](ft8/README.md) · [Données CSV](ft8/comparatif-ft8.csv)
+
+### À lire sur F4EGM.ovh
+
+- [AFC sur QO-100 — stabiliser le FT8 avec les trois balises et OpenWebRX+](https://www.f4egm.ovh/posts/satellites/qo-100-afc-ft8/)
+- [QO-100 : régler la parabole à l’oreille avec OpenWebRX+ et un téléphone](https://www.f4egm.ovh/posts/satellites/qo-100-pointage-openwebrx/)
+
 ## Régler la parabole depuis un téléphone
 
 Le [cadran de pointage](pointage/README.md) utilise les trois balises déjà reçues par OpenWebRX+. Fixez une référence, déplacez légèrement la parabole et comparez la nouvelle position à la précédente. Le son monte avec le niveau pour permettre le réglage sans regarder l’écran.
