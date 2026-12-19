@@ -10,7 +10,8 @@ from collections import deque
 from runtime import np
 
 from capture import channels
-from legacy import RATE, STATUS, measure
+from legacy import RATE, STATUS, LOW, HIGH, measure, locate, spectrum
+from cold import Warmup, saved_hint
 from precise import Path as Track
 from tracker import fine
 
@@ -32,7 +33,10 @@ def rotate_path(x, start, knots, phase):
 
 
 class Control:
-    def __init__(self):
+    def __init__(self, hint=None):
+        self.hint = hint
+        self.thermal = Warmup()
+        self.spectra = deque(maxlen=10)
         self.raw = deque(maxlen=10)
         self.narrow = deque(maxlen=5)
         self.knots = np.zeros(4)
@@ -49,34 +53,42 @@ class Control:
         self.count += 1
         self.raw.append(x)
         t = self.tracker
+        acquired = False
         if t is None or t.age >= 40:
-            if len(self.raw) == 10 and self.count % 5 == 0:
-                d = measure(np.concatenate(self.raw))
+            self.spectra.append(spectrum(x))
+            if len(self.spectra) >= 5 and self.count % 5 == 0:
+                rows = list(self.spectra)
+                d = locate(rows[-5:], self.hint)
+                if d is None and len(rows) == 10:
+                    d = locate(rows, self.hint)
                 if (
                     d is not None
                     and self.pending is not None
-                    and abs(d - self.pending) < 45
+                    and abs(d - self.pending) <= 65
                 ):
+                    velocity = (d - self.pending) * 2
                     self.origin = round(d / 10) * 10
-                    t = self.tracker = Track(d - self.origin)
-
+                    t = self.tracker = Track(d - self.origin - 0.05 * velocity)
+                    t.speed = float(np.clip(velocity, -120, 120))
                     self.narrow.clear()
                     for old in list(self.raw)[-5:-1]:
                         self.narrow.append(channels(old, self.origin // 10))
-                    self.pending = None
-                else:
-                    self.pending = d
+                    self.thermal = Warmup()
+                    self.outbuf.clear()
+                    acquired = True
+                self.pending = d
             if t is None:
                 return self.offset
+        else:
+            self.spectra.clear()
+            self.pending = None
         self.narrow.append(channels(x, self.origin // 10))
-        targets = self.origin + t.step(np.array(self.narrow))
+        targets = self.origin + t.step(
+            np.array(self.narrow), warming=not self.thermal.stable
+        )
         last = self.offset
         for i, value in enumerate(targets):
-            last += (
-                np.clip(value - last, -20.0, 20.0)
-                if self.mode != "search"
-                else value - last
-            )
+            last += np.clip(value - last, -20.0, 20.0) if not acquired else value - last
             self.knots[i] = last
         self.offset = float(last)
         self.mode = (
@@ -84,8 +96,13 @@ class Control:
             if t.age
             else ("lock" if abs(last - targets[-1]) < 0.5 else "catchup")
         )
+        self.thermal.update(self.mode, self.offset)
+        if self.mode == "lock" and LOW <= self.offset <= HIGH:
+            self.hint = self.offset
         if abs(t.last) > 2100:
-            shift = round(t.last / 10) * 10
+            shift = int(
+                np.clip(round(t.last / 10) * 10, LOW - self.origin, HIGH - self.origin)
+            )
             self.origin += shift
             t.last -= shift
             t.pending = None
@@ -113,6 +130,10 @@ class Control:
             else None,
             velocity=float(t.speed) if t and self.mode == "lock" else None,
             residual=residual,
+            last_good=self.hint,
+            thermal=self.thermal.status(self.mode),
+            slope_5s=self.thermal.slope,
+            stable_seconds=self.thermal.steady // 10,
         )
         tmp = STATUS.with_suffix(".tmp")
         tmp.write_text(json.dumps(state))
@@ -121,7 +142,7 @@ class Control:
 
 
 def relay(source, listener):
-    ctrl = Control()
+    ctrl = Control(saved_hint())
     listener.setblocking(False)
     clients = []
     pending = deque()

@@ -73,8 +73,17 @@ class Path:
         self.age = 0
         self.pending = None
 
-    def step(self, frames):
+    def step(self, frames, warming=False):
+        # Remove the estimated linear sweep during warm-up before the fine FFT.
+        # The previous correction is at t=-300 ms relative to this buffer's end.
+        slope = self.speed if warming and abs(self.speed) > 8 else 0
+        if slope:
+            t = np.arange(4000).reshape(5, 1, 800) / 8000 - 0.2
+            frames = frames * np.exp(-1j * np.pi * slope * t * t)
         observed = estimate(frames, self.last)
+        if observed is not None and slope:
+            observed += slope * np.arange(1, 5) * 0.025
+        limit = 120 if warming else 25
         result = []
         for i in range(4):
             value = observed[i] if observed is not None else np.nan
@@ -91,7 +100,7 @@ class Path:
             if np.isfinite(value):
                 self.age = 0
                 self.speed = 0.7 * self.speed + 0.3 * np.clip(
-                    (value - self.last) * 40, -25, 25
+                    (value - self.last) * 40, -limit, limit
                 )
                 self.last = value
             else:

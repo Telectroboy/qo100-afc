@@ -6,6 +6,26 @@ Correction de la dérive en réception sur le transpondeur à bande étroite de 
 
 [Résultats et limites des essais](MESURES.md) · [Plan de bande AMSAT-DL](https://amsat-dl.org/en/p4-a-nb-transponder-bandplan-and-operating-guidelines/)
 
+## Démarrage à froid et affichage
+
+Sur le profil QO-100, le bouton **AFC** à droite du sélecteur affiche ou masque l’encart. La croix **×** le ferme aussi. Ce choix reste local au navigateur si le stockage local est disponible. La correction continue même quand l’encart est masqué. Après mise à jour, recharger la page avec Ctrl + Maj + R si le bouton manque.
+
+![Bouton AFC à droite du sélecteur de profil](docs/bouton-afc.png)
+
+| Affichage | Ce que fait le récepteur |
+| --- | --- |
+| Recherche des balises | Il cherche deux mesures cohérentes. Après une perte prolongée, il garde la correction précédente pendant la recherche. |
+| Réchauffement estimé | Il suit les variations rapides de fréquence et affiche la progression de la stabilité. Le décodage reste actif. |
+| Suivi fin FT8 · stable | Il revient au suivi fin quand la pente mesurée sur 5 secondes reste dans ±5 Hz/s pendant 30 secondes de mesures valides. |
+
+![AFC en réchauffement estimé après le redémarrage du récepteur](docs/rechauffement.png)
+
+Le LNB ne fournit aucune température à ce logiciel. Le statut décrit la dérive commune reçue, qui peut aussi venir de la clé. Un redémarrage du logiciel déclenche la même observation, y compris avec une tête déjà chaude. Le compteur marque une pause sur les mesures manquantes et repart à zéro si la pente sort du seuil avant stabilisation. Une fois stable, le suivi rapide reprend si la pente dépasse 8 Hz/s en valeur absolue pendant 3 secondes de mesures valides. Une seconde sans verrouillage réinitialise l’estimation.
+
+Le fichier persistant `state.json` conserve le dernier décalage verrouillé dans `last_good`. Au lancement, un candidat déjà valide à moins de 1,5 kHz de cette valeur reçoit une préférence. La mémoire seule ne déplace jamais le signal. Une valeur absente, corrompue ou hors plage est ignorée.
+
+[Validation du démarrage à froid et limites](MESURES.md#démarrage-à-froid)
+
 ## FT8 avant et après correction
 
 Sur les **11 cycles complets du même enregistrement** de QO-100, le décodeur a lu **15 messages en accord fixe et 91 avec l’AFC**. L’accord fixe était recalé au début de chaque cycle.
@@ -31,10 +51,10 @@ Le [cadran de pointage](pointage/README.md) utilise les trois balises déjà re�
 
 ## Pourquoi la correction suit les mouvements rapides
 
-1. **Acquisition.** Le module legacy.py reconnaît au moins trois des quatre raies F1A sur un spectre d’une seconde et demande deux mesures cohérentes. La plage de recherche est de ±120 kHz. Une balise qui reste sur la même tonalité peut ralentir cette étape.
-2. **Suivi.** Toutes les 100 ms, capture.py extrait trois canaux à 8 kéch/s. Sur les dernières 500 ms, precise.py estime quatre fréquences à 25 ms d’intervalle. Le produit des deux balises CW annule les décalages de modulation lorsqu’ils sont opposés. La dérive commune apparaît alors au double de sa fréquence. Le carré de la BPSK apporte un deuxième indice. La boucle exige les deux balises CW.
+1. **Acquisition.** Toutes les 500 ms, legacy.py compare les quatre raies F1A sur 0,5 s, puis sur 1 s si nécessaire. Au moins trois raies et deux estimations successives à 65 Hz près sont requises. Avec un centre à 10 489,700 MHz, les canaux extrêmes sont à −200 et +300 kHz. En gardant 4 kHz de chaque côté des canaux dans les ±512 kHz échantillonnés, la plage de recherche est de **−308 à +208 kHz** après réglage PPM. Le niveau réellement exploitable aux bords dépend du tuner.
+2. **Suivi.** Toutes les 100 ms, capture.py extrait trois canaux à 8 kéch/s. Sur les dernières 500 ms, precise.py estime quatre fréquences à 25 ms d’intervalle. Le produit des deux balises CW annule les décalages de modulation lorsqu’ils sont opposés. La dérive commune apparaît alors au double de sa fréquence. Le carré de la BPSK apporte un deuxième indice. La boucle exige les deux balises CW. Pendant le réchauffement, elle retire provisoirement la pente estimée au-delà de 8 Hz/s pour concentrer les raies avant analyse. La vitesse utilisée pour la prédiction est limitée à ±120 Hz/s au lieu de ±25 Hz/s en suivi fin.
 3. **Affinage.** Le logiciel retire provisoirement la dérive estimée et mesure la rotation de phase restante. Deux estimations voisines doivent confirmer un saut de plus de 4 Hz. Si le signal manque, le logiciel extrapole pendant 200 ms, puis conserve la dernière correction. Après une seconde de perte, la recherche large peut reprendre.
-4. **Correction.** Le tampon de 300 ms permet de corriger les échantillons correspondant à la mesure. Chaque segment de 25 ms relie deux fréquences par une rampe. L’intégrale de cette rampe donne la phase appliquée aux IQ. La phase reste continue, y compris au changement de bloc. Après l’acquisition, la limite de 20 Hz par segment permet de rattraper une excursion rapide.
+4. **Correction.** Le tampon de 300 ms permet de corriger les échantillons correspondant à la mesure. Chaque segment de 25 ms relie deux fréquences par une rampe. L’intégrale de cette rampe donne la phase appliquée aux IQ. La phase reste continue, y compris au changement de bloc. Le recalage initial ou la reprise après une nouvelle acquisition peut dépasser 20 Hz en un segment. En suivi normal, la limite est de 20 Hz par segment.
 5. **Contrôle.** tracker.py mesure le résidu sur la sortie pendant 400 ms. Le serveur publie son état toutes les 500 ms. Le navigateur vérifie cet état toutes les 600 ms. Un tiret indique une valeur indisponible. Le DT des décodages peut inclure le retard du tampon.
 
 ## Tester sans récepteur
@@ -44,9 +64,10 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install -r requirements.txt
 python3 test_ft8.py
+python3 test_cold.py
 ```
 
-Le test facultatif de la capture initiale nécessite le fichier local de référence de la station (une seconde, écart d’environ +369 Hz). Il se lance avec `python3 test_ft8.py - < balises.iq`. Le dépôt exclut les enregistrements et les identifiants locaux.
+Le test facultatif de la capture initiale nécessite le fichier local de référence de la station (une seconde, écart d’environ +369 Hz). Lancer `python3 test_ft8.py - < balises.iq` puis `python3 test_cold.py - < balises.iq`. Le dépôt exclut les enregistrements et les identifiants locaux.
 
 ## Raccordement à OpenWebRX+
 
@@ -63,10 +84,11 @@ C=owrx-mbe
 D="$BASE/cont-init.d"
 W="$BASE/plugins/receiver"
 install -d "$D/.qo100" "$W/qo100"
-install -m644 afc.py runtime.py capture.py precise.py legacy.py tracker.py record.py test_ft8.py "$D/.qo100/"
+install -m644 afc.py cold.py test_cold.py runtime.py capture.py precise.py legacy.py tracker.py record.py test_ft8.py "$D/.qo100/"
 install -m755 build/96-qo100 "$D/"
 docker exec "$C" python3 -B /etc/cont-init.d/96-qo100 --check
 docker exec "$C" python3 -B /etc/cont-init.d/.qo100/test_ft8.py
+docker exec "$C" python3 -B /etc/cont-init.d/.qo100/test_cold.py
 install -m644 build/qo100.js "$W/qo100/"
 grep -Fqx "Plugins.load('qo100');" "$W/init.js" || printf "\nPlugins.load('qo100');\n" >> "$W/init.js"
 docker restart "$C"

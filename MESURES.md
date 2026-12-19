@@ -28,3 +28,28 @@ Un rejeu de suivi fin ne simule pas le démarrage du récepteur. Les deux tests 
 Le décodeur FT8 intégré a affiché des messages sur quatre cycles consécutifs, de 13 h 58 min 00 s à 13 h 58 min 45 s UTC. Cette observation confirme le fonctionnement du décodage. Pour comparer les deux réglages, un [essai FT8 distinct sur onze cycles](ft8/README.md) a ensuite donné 15 décodages en accord fixe et 91 avec l’AFC.
 
 Ces résultats ne garantissent pas une erreur instantanée inférieure à 1 Hz. Les fenêtres moyennent le signal et peuvent masquer des excursions brèves. L’acquisition, les pertes de balise et les variations rapides de l’oscillateur restent des limites.
+
+## Démarrage à froid
+
+Essais du 19 décembre 2026. La tête est restée alimentée pendant le redémarrage du logiciel. Le test de coupure et les grands décalages ont été réalisés sur des signaux synthétiques et sur un extrait enregistré. Ils ne mesurent pas la dérive thermique d’une tête physiquement refroidie.
+
+### Essais hors ligne
+
+- Le test `test_bounds_and_dc` suit les balises simulées de −307,9 à +207,9 kHz sur cinq positions, y compris les passages d’un canal par le centre du spectre. Les positions −320 et +220 kHz sont rejetées.
+- Le test `test_real_shift` répète une seconde d’IQ réels en lui imposant un décalage initial proche de +180 kHz et une pente de +70 Hz/s. Après quatre secondes, le résidu par rapport à la trajectoire injectée est inférieur à 3 Hz au point de contrôle. Trois secondes de silence déclenchent le maintien. Au retour du signal vers −303 kHz, la boucle se verrouille en une seconde sur ce rejeu. Ce délai varie avec la séquence Morse et le niveau des balises.
+- Les autres essais vérifient la lecture du dernier décalage valide, le rejet d’un fichier invalide, l’absence de correction sur le seul indice mémorisé et les transitions entre suivi rapide et suivi fin.
+
+### Essai sur l’air après redémarrage
+
+L’AFC a relu une dérive de +3 726,49 Hz et a attendu la confirmation des balises. Le premier verrouillage observé donnait +3 897,16 Hz. Le récepteur a signalé le réchauffement estimé, puis le suivi fin environ 58 secondes plus tard. Ce délai inclut la période pendant laquelle la pente dépassait le seuil de stabilité.
+
+Mesures sur 60 secondes de sortie après acquisition, pendant la stabilisation du récepteur.
+
+| Contrôle | Fenêtres valides / total | Sous 1 Hz | Maximum absolu |
+| --- | ---: | ---: | ---: |
+| CW et BPSK combinées | 597 / 597 | 597 | 0,776 Hz |
+| BPSK seule | 60 / 60 | 60 | 0,25 Hz |
+| Pics CW séparés, sans recouvrement | 94 / 100 | 93 | 2,15 Hz |
+| Pics CW séparés, fenêtres glissantes | 560 / 595 | 551 | 2,54 Hz |
+
+Le contrôle combiné donne une médiane absolue de 0,032 Hz. Le compteur de stabilité utilise la pente sur cinq secondes de la dérive avant correction. Il ne représente ni la température de la tête ni la précision instantanée du FT8.
