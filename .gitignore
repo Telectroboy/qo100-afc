@@ -1,0 +1,7 @@
+__pycache__/
+*.bin
+*.iq
+*.log
+.venv/
+.ruff_cache/
+build/

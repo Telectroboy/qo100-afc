@@ -1,0 +1,25 @@
+#!/usr/bin/python3 -B
+import hashlib
+from pathlib import Path
+import sys
+
+target = Path("/usr/lib/python3/dist-packages/owrx/source/__init__.py")
+anchor = '            cmd = [c for c in cmd if c is not None]\n'
+hook = '''            if (self.id == "@SDR@"
+                    and self.getProfileId() == "@PROFILE@"
+                    and self.props["center_freq"] == 10489700000
+                    and self.props["samp_rate"] == 1024000 and len(cmd) == 1):
+                cmd[0] = "/usr/bin/python3 -B /etc/cont-init.d/.qo100/afc.py " + cmd[0]
+'''
+old = target.read_text()
+base = old.replace(anchor+hook,anchor)
+if hashlib.sha256(base.encode()).hexdigest() != "dfda023e51da9ada1ec6c9bea61b52ef777b98ffa8deed66a6fa4de72ca7eada":
+    print("AFC QO-100 ignorée : version inconnue", file=sys.stderr)
+    sys.exit(1 if sys.argv[1:] else 0)
+new = base if "--remove" in sys.argv else base.replace(anchor,anchor+hook)
+compile(new,str(target),"exec")
+if new != old and "--check" not in sys.argv:
+    temp = target.with_suffix(".qo100")
+    temp.write_text(new)
+    temp.chmod(0o644)
+    temp.replace(target)
