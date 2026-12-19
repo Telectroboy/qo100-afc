@@ -6,6 +6,14 @@ Correction de la dérive en réception sur le transpondeur à bande étroite de 
 
 [Résultats et limites des essais](MESURES.md) · [Plan de bande AMSAT-DL](https://amsat-dl.org/en/p4-a-nb-transponder-bandplan-and-operating-guidelines/)
 
+## Régler la parabole depuis un téléphone
+
+Le [cadran de pointage](pointage/README.md) utilise les trois balises déjà reçues par OpenWebRX+. Fixez une référence, déplacez légèrement la parabole et comparez la nouvelle position à la précédente. Le son monte avec le niveau pour permettre le réglage sans regarder l’écran.
+
+[<img src="pointage/apercu.png" width="290" alt="Cadran mobile QO-100 en réception, avec aiguille, référence et historique">](pointage/apercu.png)
+
+[Installation et utilisation du cadran](pointage/README.md) · [Code du relais et de la page mobile](pointage/)
+
 ## Pourquoi la correction suit les mouvements rapides
 
 1. **Acquisition.** Le module legacy.py reconnaît au moins trois des quatre raies F1A sur un spectre d’une seconde et demande deux mesures cohérentes. La plage de recherche est de ±120 kHz. Une balise qui reste sur la même tonalité peut ralentir cette étape.

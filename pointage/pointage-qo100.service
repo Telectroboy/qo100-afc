@@ -1,0 +1,14 @@
+[Unit]
+Description=Cadran de pointage QO-100
+After=network.target
+
+[Service]
+Environment="OWRX_URL=http://127.0.0.1:8073"
+Environment="OWRX_PROFILE=SAT QO-100"
+ExecStart=/usr/bin/node %h/pointage-qo100/server.js 127.0.0.1
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

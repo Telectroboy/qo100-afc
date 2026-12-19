@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1e25"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="/icone.png"><link rel="icon" href="/icone.png">
+<title>Pointage QO-100</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0e1e25;color:#eff8f4;font:15px system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(100%,520px);margin:auto;padding:max(16px,env(safe-area-inset-top)) 16px max(20px,env(safe-area-inset-bottom))}
+header,.row,.controls,button{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:21px;margin:0;letter-spacing:-.7px}header{margin-bottom:16px}
+#status{font-size:12px;color:#ffcb86;display:flex;align-items:center;gap:6px}#status:before{content:'';border-radius:50%;background:currentColor;width:7px;height:7px}
+#status.ok{color:#71e1bd}.dial{background:linear-gradient(145deg,#fff9e8,#efe8d4);color:#182d30;border-radius:20px;overflow:hidden;padding:0 0 14px;box-shadow:0 2px 6px #0005}
+svg{display:block;width:100%}#needle{transition:transform .19s linear;transform-origin:180px 194px}
+strong{font-size:44px;line-height:1;font-weight:650;letter-spacing:-2px}small{font-size:13px;font-weight:500;letter-spacing:0}
+figure{margin:0;text-align:center}figcaption{font-size:12px;margin-top:5px;color:#526260}
+.metrics{display:flex;padding:16px 0}.metrics div{flex:1;text-align:center;border-right:1px solid #34505c}.metrics div:last-child{border:0}
+label{display:block;color:#a6bbc1;font-size:12px;margin-bottom:4px}b{font-size:18px;font-weight:600}
+.controls{margin:0 0 10px}button{flex:1;justify-content:center;min-height:48px;border-radius:13px;background:#1f363f;color:#f5fbfb;border:1px solid #38515a;font:600 14px system-ui;cursor:pointer;touch-action:manipulation}
+button:active{transform:scale(.97)}button[aria-pressed=true],#ref{background:#80e6c6;color:#102926;border-color:transparent}button:disabled{opacity:.42}
+.plot{margin:15px 0 12px;border:1px solid #314953;border-radius:15px;padding:12px 14px 5px}canvas{display:block;width:100%;height:65px} .row{font-size:12px;color:#a6bbc1}
+#peaks{color:#ffbf78} #difference{color:#86ebc8} select{font:inherit;background:#1f363f;color:#fff;border:1px solid #38515a;border-radius:9px;padding:8px}
+details{margin-top:12px;font-size:13px;color:#bbced2;line-height:1.55}summary{cursor:pointer;padding:7px 0}
+#tips{font-size:13px;color:#b8cbd0;margin:6px 0 0;text-align:center} #sound{flex:1.2}
+@media(max-height:730px){main{padding-top:10px}header{margin-bottom:9px}.plot{margin-top:8px}canvas{height:42px}.metrics{padding:10px 0}button{min-height:44px}}
+</style></head>
+<body><main>
+<header><h1>Pointage QO-100</h1><span id="status">Connexion</span></header>
+<section class="dial">
+<svg id="face" viewBox="0 0 360 215" aria-label="Niveau relatif des balises">
+<g id="marks"></g>
+<g id="peak" visibility="hidden"><path d="M174 18h12l-6 10z" fill="#db7925"/></g>
+<g id="needle" visibility="hidden"><path d="M177 196L179.2 35Q180 31 180.8 35L183 196Z" fill="#d53e26"/></g>
+<circle cx="180" cy="194" r="13" fill="#1b3538"/><circle cx="180" cy="194" r="6" fill="#72827b"/>
+<text id="scaleName" x="180" y="126" text-anchor="middle" fill="#576861" font-size="10" letter-spacing="2">BALISES</text>
+<text x="20" y="199" font-size="11" fill="#5a6966">FAIBLE</text><text x="340" y="199" text-anchor="end" font-size="11" fill="#5a6966">FORT</text>
+</svg>
+<figure><strong id="level">—</strong> <small>dB</small><figcaption>Niveau relatif au bruit de fond</figcaption></figure>
+</section>
+<div class="metrics">
+<div><label>Référence</label><b id="baseline">—</b></div>
+<div><label>Écart</label><b id="difference">—</b></div>
+<div><label>Meilleur</label><b id="peaks">—</b></div>
+</div>
+<div class="controls"><button id="ref" disabled>Fixer la référence</button><button id="zoom" disabled aria-pressed="false">Échelle fine</button></div>
+<div class="controls"><button id="sound" aria-pressed="false">Son désactivé</button><button id="clear">Réinitialiser</button></div>
+<p id="tips">En attente des balises…</p>
+<div class="plot"><div class="row"><span>30 dernières secondes</span><span id="afc">AFC —</span></div><canvas id="graph" width="900" height="160"></canvas></div>
+<div class="row">Lissage<select id="smooth" aria-label="Lissage"><option value="1">Rapide · 1 s</option><option value="3" selected>Normal · 3 s</option><option value="7">Précis · 7 s</option></select></div>
+<details><summary>Comment régler la parabole ?</summary>
+<p>Attends que l’AFC soit verrouillée. Fixe la référence, puis déplace légèrement l’antenne sur un seul axe. Attends la durée du lissage avant de comparer. Cherche le niveau le plus élevé, puis recommence sur l’autre axe.</p>
+<p>Le triangle orange indique le maximum lissé. Le son monte avec le niveau. Pour affiner, fixe une nouvelle référence et utilise l’échelle fine (±0,50 dB). Le meilleur niveau peut varier légèrement même sans déplacement.</p>
+<p>Le cadran compare la puissance dans les trois balises au bruit voisin. C’est un indicateur relatif, sensible aux parasites et à la réception. Il ne donne ni l’angle de la parabole ni un niveau absolu en dBm.</p>
+<p>Garde cette page au premier plan. Sur iPhone, ouvre-la dans Safari puis utilise Partager → Sur l’écran d’accueil.</p>
+</details></main>
+<script>
+const $=id=>document.getElementById(id),fmt=x=>x==null?'—':x.toFixed(2).replace('.',','),clamp=(x,l,h)=>Math.max(l,Math.min(h,x));
+let ref=null,best=null,level=null,fine=false,frames=[],history=[],last=0,source=null,ctx,osc,gain,muted=true;
+let lo=0,hi=3,valid=false;
+const angle=x=>-65+130*clamp((x-lo)/(hi-lo),0,1);
+function scale(){
+ lo=fine?ref-.5:0;hi=fine?ref+.5:3;
+ let marks='';
+ const n=fine?40:60;
+ for(let i=0;i<=n;i++){
+  const a=-65+130*i/n,v=lo+(hi-lo)*i/n,major=i%10===0;
+  const color=i===n/2?'#158073':'#223d3d';
+  marks+='<g transform="rotate('+a+' 180 194)"><line x1="180" x2="180" y1="31" y2="'+(major?51:i%5===0?45:39)+'" stroke="'+color+'" stroke-width="'+(major?2.5:1.2)+'"/>';
+  if(major)marks+='<text x="180" y="69" transform="rotate('+(-a)+' 180 64)" fill="'+color+'" text-anchor="middle" font-size="'+(fine?12:14)+'" font-weight="600">'+v.toFixed(fine?2:1).replace('.',',')+'</text>';
+  marks+='</g>';
+ }
+ $('marks').innerHTML=marks;
+ $('scaleName').textContent=fine?'ÉCHELLE FINE':'3 BALISES';
+ $('zoom').setAttribute('aria-pressed',fine);
+ draw();
+}
+function draw(){
+ $('baseline').textContent=fmt(ref);$('peaks').textContent=fmt(best);
+ $('level').textContent=fmt(level);
+ $('difference').textContent=level==null||ref==null?'—':(level>=ref?'+':'')+fmt(level-ref);
+ $('ref').disabled=!valid;$('zoom').disabled=ref==null;
+ $('peak').setAttribute('visibility',best==null?'hidden':'visible');
+ if(best!=null)$('peak').setAttribute('transform','rotate('+angle(best)+' 180 194)');
+ $('needle').setAttribute('visibility',level==null?'hidden':'visible');
+ if(level!=null)$('needle').style.transform='rotate('+angle(level)+'deg)';
+ if(osc){
+  const t=ctx.currentTime;
+  gain.gain.setTargetAtTime(!muted&&valid?.055:0,t,.04);
+  if(valid)osc.frequency.setTargetAtTime(330*2**(2*clamp((level-lo)/(hi-lo),0,1)),t,.05);
+ }
+ const g=$('graph').getContext('2d');g.clearRect(0,0,900,160);
+ const y=v=>145-130*clamp((v-lo)/(hi-lo),0,1);
+ g.lineWidth=2;g.strokeStyle='#39525a';g.setLineDash([6,8]);g.beginPath();g.moveTo(0,80);g.lineTo(900,80);g.stroke();g.setLineDash([]);
+ g.strokeStyle='#80e6c6';g.lineWidth=5;g.beginPath();
+ const now=Date.now();let prev=0;
+ for(const [t,v] of history){g[t-prev>1500?'moveTo':'lineTo'](900-(now-t)*.03,y(v));prev=t}
+ g.stroke();
+}
+function reset(){ref=best=null;fine=false;history=[];scale()}
+$('clear').onclick=reset;
+$('ref').onclick=()=>{ref=level;best=level;scale()};
+$('zoom').onclick=()=>{fine=!fine;scale()};
+$('smooth').onchange=()=>{reset();pause('Lissage')};
+$('sound').onclick=async()=>{
+ if(!ctx){ctx=new (window.AudioContext||window.webkitAudioContext)();osc=ctx.createOscillator();gain=ctx.createGain();gain.gain.value=0;osc.connect(gain);gain.connect(ctx.destination);osc.start()}
+ await ctx.resume();muted=!muted;$('sound').textContent=muted?'Son désactivé':'Son activé';$('sound').setAttribute('aria-pressed',!muted);draw();
+};
+function pause(msg){
+ frames=[];level=null;valid=false;$('status').className='';$('status').textContent=msg;
+ $('tips').textContent='Mesure suspendue · son coupé';$('afc').textContent='AFC —';draw();
+}
+function open(){
+ if(source||document.hidden)return;
+ source=new EventSource('/flux');
+ source.onerror=()=>pause('Reconnexion');
+ source.onmessage=event=>{
+  const data=JSON.parse(event.data),now=Date.now();last=now;
+  if(!data.values)return pause(data.status);
+  if(data.afc!=='lock'&&data.afc!=='predict')return pause(data.afc==='hold'?'AFC en maintien':'Attente AFC');
+  const duration=1000*Number($('smooth').value);
+  frames.push([now,data.values]);frames=frames.filter(([t])=>now-t<=duration);
+  const ratios=[0,1,2].map(j=>frames.reduce((s,f)=>s+f[1][j],0)/frames.length);
+  ratios.sort((a,b)=>a-b);
+  level=10*Math.log10((ratios[0]+ratios[1]+Math.min(ratios[2],ratios[1]*1.3))/3);
+  valid=now-frames[0][0]>=duration*.78&&frames.length>=3;
+  $('status').className=valid?'ok':'';$('status').textContent=valid?'En direct':'Lissage…';
+  $('afc').textContent=data.afc==='lock'?'AFC verrouillée':'AFC prédictive';
+  if(valid){best=best==null?level:Math.max(best,level);history.push([now,level]);history=history.filter(([t])=>now-t<30000)}
+  $('tips').textContent=!valid?'Stabilisation de la mesure…':level>hi||level<lo?'Hors échelle · ajuste la référence':ref==null?'Fixe un repère avant de tourner la parabole.':'Cherche le maximum, puis vérifie sur l’autre axe.';
+  draw();
+ };
+}
+function stop(){source?.close();source=null;pause('En pause')}
+document.addEventListener('visibilitychange',()=>document.hidden?stop():open());
+window.addEventListener('pageshow',open);window.addEventListener('pagehide',stop);
+setInterval(()=>{if(source&&last&&Date.now()-last>2800)pause('Signal interrompu')},600);
+scale();open();
+</script></body></html>
