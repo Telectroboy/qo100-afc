@@ -66,3 +66,5 @@ python3 phase_check.py essai.bin
 ```
 
 Les fichiers contiennent des blocs de 100 ms en complex64, de forme (temps, flux brut puis corrigé, balise basse puis centrale puis haute, 800 échantillons). La référence brute est décalée de la valeur imprimée au lancement. Les deux connexions TCP ne sont pas synchronisées à l’échantillon près. Le délai de sortie doit être pris en compte pour rapprocher les événements. Pour rejouer le suivi fin, ajouter à accuracy.py un argument numérique égal à la dérive initiale relative à la référence brute en Hz.
+
+73 de F4EGM
